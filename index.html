@@ -27,6 +27,16 @@ article figcaption{font-size:14px;color:#465b56;font-weight:600}
 article pre{line-height:1.5}article pre code{white-space:pre}
 article .jump{color:#126759}article #implementation{scroll-margin:18px}
 .py-keyword{color:#ffaaa4}.py-string{color:#bbdf9c}.py-comment{color:#a5c9bd;font-style:italic}.py-type{color:#92d9ff}.py-call{color:#ffdb93}.py-literal{color:#dbbaff}
+#trace{background:#202422;color:#f4f3eb;border-radius:14px;overflow:hidden;min-width:0}
+#trace header{padding:11px 16px;margin:0;border-bottom:1px solid #48554f;color:#cfdfd8;font:14px monospace}
+#trace pre{margin:0;padding:10px 0;max-height:none;border-radius:0}
+#trace code{display:block;width:max-content;min-width:100%;font:14px/1.55 ui-monospace,monospace}
+#trace .row{display:block;padding:1px 16px 1px 0;min-height:1.55em}
+#trace .hot{background:#34544c;box-shadow:inset 4px 0 #69e5be}
+#trace .num{display:inline-block;text-align:right;width:4ch;margin-right:2ch;color:#a4b3af;user-select:none}
+#trace .hot .num{color:#9efbd5}
+#trace .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:600px){#trace code{font-size:12px}#trace .row{white-space:pre-wrap;overflow-wrap:anywhere;padding-left:6ch;text-indent:-6ch}#trace code{width:100%}#trace .num{text-indent:0}}
 </style><main><header><h1>Red-black tree playground</h1><button id=share>Copy replay link ↗</button></header>
 <nav role="tablist" aria-label="Tree playground">
 <button role="tab" id="labTab" aria-controls="labPanel" aria-selected="true">Playground</button>
@@ -41,8 +51,9 @@ article .jump{color:#126759}article #implementation{scroll-margin:18px}
 <svg width="100%" role="img" aria-label="Left-leaning red-black tree"></svg>
 <div class="viz-row text-small"><span>● Black</span><span style="color:var(--red)">● Red</span><span>◎ Active</span><span style="margin-left:auto" class="tabular-nums"></span></div>
 <hr>
-<div aria-live="polite"></div>
+<div aria-live="polite" hidden></div>
 <div class="viz-row"><button class="btn">Back</button><button class="btn">Play</button><button class="btn">Next</button><button class="btn btn-ghost">Finish</button><select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><span class="tabular-nums"></span></div>
+<div id="trace"><header><span>Python</span><span id="call"></span></header><pre><code id="running"></code></pre><span class="sr" role="status" id="spoken"></span></div>
 </div>
 </section>
 <article hidden id="guide" role="tabpanel" aria-labelledby="guideTab">
@@ -249,8 +260,11 @@ def _delete(h, key):
             successor = h.right
             while successor.left:
                 successor = successor.left
-            h.key = key = successor.key
-        h.right = _delete(h.right, key)
+            replacement = successor.key
+            h.right = _delete(h.right, replacement)
+            h.key = replacement
+        else:
+            h.right = _delete(h.right, key)
     return balance(h)
 
 
@@ -325,22 +339,46 @@ if __name__ == '__main__':
 const el=document.getElementById('rbtlab'),svg=el.querySelector('svg'),input=el.querySelector('input'),[add,del,find,example,clear,back,play,next,end]=el.querySelectorAll('button'),[stats,count]=el.querySelectorAll('.tabular-nums'),note=el.querySelector('[aria-live]')
 let historyKeys=[],base=[],operation=null,t={},frames=[],i=0,timer,old={}
 const red=n=>!!n?.r
-function snap(msg,k){frames.push([JSON.parse(JSON.stringify(t.root||null)),msg,k])}
+function snap(msg,k,line=0,last=line){frames.push([JSON.parse(JSON.stringify(t.root||null)),msg,k,line,last])}
+function showTrace([,msg,key,line,last]){
+ const panel=by('running'),call=by('call')
+ note.hidden=true
+ const lines=python.split('\n')
+ const op=operation?.[0],value=operation?.[1]
+ call.textContent=line ? (op==='Search'?value+' in tree':'tree.'+op.toLowerCase()+'('+value+')') : 'RedBlackTree'
+ by('spoken').textContent=line?msg:''
+ const start=line?lines.findLastIndex((x,j)=>j<line && /^\s*def /.test(x))+1:104
+ let end=start
+ while(lines[end]?.trim())end++
+ let lo=Math.max(start,Math.min(line-3,end-8)),hi=Math.min(end,lo+8)
+ const visible=line?[...new Set([start,...Array.from({length:hi-lo+1},(_,j)=>lo+j)])]:[107,108,109,110]
+ panel.replaceChildren()
+ const indent=lines[start-1].search(/\S/)
+ for(const n of visible){
+   const row=document.createElement('span'),num=document.createElement('span'),code=document.createElement('span')
+   row.className='row'
+   if(n>=line&&n<=last){row.classList.add('hot');row.setAttribute('aria-current','step')}
+   num.className='num';num.textContent=n
+   code.textContent=lines[n-1].slice(indent)
+   highlightPython(code);row.append(num,code);panel.append(row)
+ }
+ panel.parentElement.scrollLeft=0
+}
 function turn(p,s,d){
  let h=p[s],b=d==='l'?'rgt':'l',x=h[b]
  h[b]=x[d];x[d]=h;x.r=h.r;h.r=true;p[s]=x
- snap('Rotate '+(d==='l'?'left':'right')+' at '+h.k+' · '+x.k+' moves up',x.k)
+ snap('Rotate '+(d==='l'?'left':'right')+' at '+h.k+' · '+x.k+' moves up',x.k,d==='l'?20:28,d==='l'?24:32)
 }
 function flip(h){
  for(let a of [h,h.l,h.rgt])a.r=!a.r
- snap('Flip colors at '+h.k+' and both children',h.k)
+ snap('Flip colors at '+h.k+' and both children',h.k,36,37)
 }
 function edit(p,s,k,remove){
  let h=p[s]
- if(!h){p[s]={k,r:true};snap('Insert '+k+' as red · black height unchanged',k);return}
+ if(!h){p[s]={k,r:true};snap('Insert '+k+' as red · black height unchanged',k,51,52);return}
  if(!remove){
  let left=k<h.k
- snap(k+(left?' < ':' > ')+h.k+' · go '+(left?'left':'right'),h.k)
+ snap(k+(left?' < ':' > ')+h.k+' · go '+(left?'left':'right'),h.k,left?53:55,left?54:56)
  edit(h,left?'l':'rgt',k,false)
  }else if(k<h.k){
  if(!red(h.l)&&!red(h.l.l)){
@@ -350,15 +388,15 @@ function edit(p,s,k,remove){
  edit(h,'l',k,true)
  }else{
  if(red(h.l)){turn(p,s,'rgt');h=p[s]}
- if(h.k===k&&!h.rgt){p[s]=null;snap('Remove leaf '+k);return}
+ if(h.k===k&&!h.rgt){p[s]=null;snap('Remove leaf '+k,k,86,87);return}
  if(!red(h.rgt)&&!red(h.rgt.l)){
  flip(h)
  if(red(h.l.l)){turn(p,s,'rgt');h=p[s];flip(h)}
  }
  if(k===h.k){
  let a=h.rgt;while(a.l)a=a.l
- snap('Successor of '+k+' · smallest key on the right is '+a.k,a.k)
- let v=a.k;edit(h,'rgt',v,true);h.k=v;snap('Replace '+k+' with '+v,v)
+ snap('Successor of '+k+' · smallest key on the right is '+a.k,a.k,92,95)
+ let v=a.k;edit(h,'rgt',v,true);h.k=v;snap('Replace '+k+' with '+v,v,97)
  }else edit(h,'rgt',k,true)
  }
  h=p[s]
@@ -367,18 +405,18 @@ function edit(p,s,k,remove){
  if(red(h.l)&&red(h.rgt))flip(h)
 }
 function run(op,k){
- frames=[];snap(op+' '+k)
+ frames=[];snap(op+' '+k,undefined,{Insert:109,Search:113,Delete:122}[op])
  let a=t.root
  while(a&&a.k!==k){
  let l=k<a.k
- if(op!=='Insert')snap(k+(l?' < ':' > ')+a.k+' · go '+(l?'left':'right'),a.k)
+ if(op!=='Insert')snap(k+(l?' < ':' > ')+a.k+' · go '+(l?'left':'right'),a.k,117)
  a=l?a.l:a.rgt
  }
- if(op==='Search'||(op==='Insert'?a:!a)){snap(a?(op==='Search'?'Found ':'Already present · ')+k:k+' is absent',k);return}
- if(op==='Delete'&&!red(t.root.l)&&!red(t.root.rgt)){t.root.r=true;snap('Temporarily color the root red for deletion',t.root.k)}
+ if(op==='Search'||(op==='Insert'?a:!a)){snap(a?(op==='Search'?'Found ':'Already present · ')+k:k+' is absent',k,op==='Insert'?57:op==='Delete'?123:a?116:118);return}
+ if(op==='Delete'&&!red(t.root.l)&&!red(t.root.rgt)){t.root.r=true;snap('Temporarily color the root red for deletion',t.root.k,124,125)}
  edit(t,'root',k,op==='Delete')
- if(red(t.root)){t.root.r=false;snap('Restore the black root',t.root.k)}
- snap((op==='Insert'?'Inserted ':'Deleted ')+k+' · balanced',op==='Insert'?k:undefined)
+ if(red(t.root)){t.root.r=false;if(op==='Delete')snap('Restore the black root',t.root.k,128)}
+ snap((op==='Insert'?'Inserted ':'Deleted ')+k+' · balanced',op==='Insert'?k:undefined,op==='Insert'?110:129)
 }
 function draw(){
  let [root,msg,key]=frames[i],nodes=[],depth=0,w=svg.clientWidth||320
@@ -410,7 +448,7 @@ function draw(){
  }
  old=points
  stats.textContent=nodes.length+' / 15 nodes · '+(nodes.length?depth+1:0)+' levels'
- note.textContent=msg;count.textContent=(i+1)+' / '+frames.length
+ showTrace(frames[i]);count.textContent=(i+1)+' / '+frames.length
  back.disabled=!i;next.disabled=end.disabled=i===frames.length-1
  play.disabled=frames.length===1;play.textContent=timer?'Pause':next.disabled?'Replay':'Play'
  for(let b of [add,del,find])b.disabled=!next.disabled
@@ -422,7 +460,7 @@ play.onclick=()=>{if(timer)step(i);else{if(next.disabled)i=0;start()}}
 back.onclick=()=>step(i-1);next.onclick=()=>step(i+1);end.onclick=()=>step(frames.length-1)
 for(let b of [add,del,find])b.onclick=()=>{
  if(!input.reportValidity())return
- if(b===add&&Object.keys(old).length>=15){note.textContent='15-node display limit · delete a key first';return}
+ if(b===add&&Object.keys(old).length>=15){note.hidden=false;note.textContent='15-node display limit · delete a key first';return}
  base=historyKeys.slice();operation=[b.textContent,+input.value];perform(operation);i=0;start()
 }
 input.onkeydown=e=>{if(e.key==='Enter')add.click()}
