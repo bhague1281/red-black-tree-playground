@@ -1,7 +1,27 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Red-black tree playground</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#202422;font:16px system-ui;--red:#d63835;--muted-foreground:#999e98;--foreground:#248376;--font-size-base:16px}main{margin:auto;max-width:960px;padding:5vh 4vw}header,.viz-row,.viz-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:22px}h1{font:500 clamp(28px,5vw,46px) Georgia;letter-spacing:-1.6px;margin:0}button,input,select{border:1px solid #d7d8cf;background:white;color:inherit;font:500 14px system-ui;padding:11px 15px;border-radius:9px;cursor:pointer}button:hover{border-color:#238476}button:disabled{opacity:.42;cursor:default}.btn-primary,#share{background:#202422;color:white}input{width:75px;font-size:16px}label{font-size:14px}svg{display:block;background:radial-gradient(#e6e6df 1px, transparent 1px) 0 0/18px 18px,#fff;border:1px solid #dddcd4;border-radius:16px;box-sizing:content-box;width:calc(100% - 2px);font-weight:600}.text-small{font-size:14px}hr{margin:0;border:0;border-top:1px solid #dddcd4}.tabular-nums{margin-left:auto;font:14px monospace}[aria-live]{font-size:18px;font-weight:500}.viz-controls button:nth-last-child(2){margin-left:auto}#speed{margin-left:4px}#link{width:100%}button:focus-visible{outline:3px solid teal}
-</style><main><header><h1>Red-black tree playground</h1><button id=share>Copy replay link ↗</button></header><input id=link hidden readonly aria-label="Replay link">
+
+[hidden]{display:none!important}
+nav{display:flex;gap:16px;border-bottom:1px solid #d7d8cf;margin-bottom:22px}
+nav button{border:0;border-radius:0;background:none;padding:12px 2px;color:#565c56;border-bottom:3px solid transparent}
+nav button[aria-selected=true]{color:#126759;border-color:#167362;font-weight:650}
+article{line-height:1.55}article p{max-width:72ch;margin:.6em 0 1em}
+h2{font:500 30px Georgia;margin:24px 0 12px}
+article h3{font-size:17px;margin:0 0 5px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:12px;margin:20px 0}
+.rules section{background:white;border:1px solid #dddcd4;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:start}
+.rules p{margin:0 0 16px;font-size:15px}.rules button{margin-top:auto;color:#126759}
+code{font: .92em ui-monospace,monospace;color:#16675b}
+pre{padding:18px;overflow:auto;max-height:65vh;background:#202422;border-radius:14px;tab-size:4}
+pre code{font:14px/1.6 ui-monospace,monospace;color:#f4f3eb}pre b{color:#ffaaa4;font-weight:500}pre em{color:#a5c9bd}
+#guide .viz-row{justify-content:space-between}#guide small{color:#565c56}
+</style><main><header><h1>Red-black tree playground</h1><button id=share>Copy replay link ↗</button></header>
+<nav role="tablist" aria-label="Tree playground">
+<button role="tab" id="labTab" aria-controls="labPanel" aria-selected="true">Playground</button>
+<button role="tab" id="guideTab" aria-controls="guide" aria-selected="false" tabindex="-1">Code &amp; how it works</button>
+</nav>
+<section id="labPanel" role="tabpanel" aria-labelledby="labTab"><input id=link hidden readonly aria-label="Replay link">
 <div id="rbtlab" style="display:grid;gap:var(--font-size-base);grid-template-columns:minmax(0,1fr)">
 <div class="viz-controls">
 <label class="form-label">Key (0–99)<input class="form-control" type="number" min="0" max="99" value="1" required></label>
@@ -13,6 +33,189 @@
 <div aria-live="polite"></div>
 <div class="viz-row"><button class="btn">Back</button><button class="btn">Play</button><button class="btn">Next</button><button class="btn btn-ghost">Finish</button><select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><span class="tabular-nums"></span></div>
 </div>
+</section>
+<article hidden id="guide" role="tabpanel" aria-labelledby="guideTab">
+<h2>How the tree stays balanced</h2>
+<p>Smaller keys go left and larger keys go right. A node’s color describes the link from its parent. Think of a red link as joining two keys on the same logical level.</p>
+<p>In a finished <strong>left-leaning red-black tree</strong>, the root is black, red links lean left, and a red node has no red children. Every path from a node to an empty child passes through the same number of black nodes. Empty children count as black.</p>
+<p>That last rule keeps paths close in length. Even a path with as many red nodes as possible can only alternate red and black. Search, insertion and deletion each take <strong>O(log n)</strong> time in the worst case.</p>
+<h2>Three repairs to try</h2>
+<p>Insert a red leaf to keep the black count unchanged. On the way back up, <code>balance</code> checks these cases in order. Each example opens a separate playground tab so you can keep your current tree.</p>
+<div class="rules">
+<section><h3>1. Rotate left</h3><p>Insert 20 to the right of 10. Promote 20 and move 10 to its left. The keys stay in sorted order.</p><button data-demo="0">Watch left rotation ↗</button></section>
+<section><h3>2. Rotate right</h3><p>Insert 1 under 5 in the starting tree. Two red links now lean left in a row. Promote 5 above 10 to break the chain.</p><button data-demo="1">Watch right rotation ↗</button></section>
+<section><h3>3. Flip colors</h3><p>Insert 30 into a tree with 20 above 10. Both children are red. Turn them black and their parent red, then restore the black root.</p><button data-demo="2">Watch color flip ↗</button></section>
+</div>
+<h3>Search and deletion</h3>
+<p>Search follows one branch per comparison and leaves colors alone. Deleting a black leaf can change the black count on just one path. Before descending, the algorithm moves a red link toward the target when needed. For an internal key, it uses the smallest key on the right as a replacement, then repairs the tree on the way up.</p>
+<h2>Read the implementation</h2>
+<p>Python matches the algorithm in the playground. Start with <code>_insert</code> and <code>balance</code>. The browser version records intermediate trees so you can pause and replay each change.</p>
+<div class="viz-row"><select id="language" aria-label="Source language"><option>Python</option><option>JavaScript</option></select><div><button id="copyCode">Copy code</button> <button id="downloadCode">Download .py</button></div></div>
+<pre tabindex="0"><code id="sourceCode">"""Left-leaning red-black set of integers. Run directly for a small demo."""
+from __future__ import annotations
+from dataclasses import dataclass
+from typing import Optional, Iterator
+
+
+@dataclass
+class Node:
+    key: int
+    red: bool = True
+    left: Optional[Node] = None
+    right: Optional[Node] = None
+
+
+def is_red(node):
+    return node is not None and node.red
+
+
+def rotate_left(h):
+    x = h.right
+    h.right = x.left  # Middle keys stay between h and x.
+    x.left = h
+    x.red, h.red = h.red, True
+    return x
+
+
+def rotate_right(h):
+    x = h.left
+    h.left = x.right
+    x.right = h
+    x.red, h.red = h.red, True
+    return x
+
+
+def flip_colors(h):
+    for node in (h, h.left, h.right):
+        node.red = not node.red
+
+
+def balance(h):
+    if is_red(h.right) and not is_red(h.left):
+        h = rotate_left(h)
+    if is_red(h.left) and is_red(h.left.left):
+        h = rotate_right(h)
+    if is_red(h.left) and is_red(h.right):
+        flip_colors(h)
+    return h
+
+
+def _insert(h, key):
+    if h is None:
+        return Node(key)
+    if key &lt; h.key:
+        h.left = _insert(h.left, key)
+    elif key &gt; h.key:
+        h.right = _insert(h.right, key)
+    return balance(h)
+
+
+# Before descending, give the chosen side a red link to spare.
+def move_red_left(h):
+    flip_colors(h)
+    if is_red(h.right.left):
+        h.right = rotate_right(h.right)
+        h = rotate_left(h)
+        flip_colors(h)
+    return h
+
+
+def move_red_right(h):
+    flip_colors(h)
+    if is_red(h.left.left):
+        h = rotate_right(h)
+        flip_colors(h)
+    return h
+
+
+def _delete(h, key):
+    if key &lt; h.key:
+        if not is_red(h.left) and not is_red(h.left.left):
+            h = move_red_left(h)
+        h.left = _delete(h.left, key)
+    else:
+        if is_red(h.left):
+            h = rotate_right(h)
+        if key == h.key and h.right is None:
+            return None
+        if not is_red(h.right) and not is_red(h.right.left):
+            h = move_red_right(h)
+        if key == h.key:
+            # Replace an internal key with its in-order successor.
+            successor = h.right
+            while successor.left:
+                successor = successor.left
+            h.key = key = successor.key
+        h.right = _delete(h.right, key)
+    return balance(h)
+
+
+class RedBlackTree:
+    def __init__(self):
+        self.root = None
+
+    def insert(self, key: int) -&gt; None:
+        """Ignore duplicates."""
+        self.root = _insert(self.root, key)
+        self.root.red = False
+
+    def __contains__(self, key: int) -&gt; bool:
+        h = self.root
+        while h:
+            if key == h.key:
+                return True
+            h = h.left if key &lt; h.key else h.right
+        return False
+
+    def delete(self, key: int) -&gt; bool:
+        """Return whether the key was present."""
+        if key not in self:
+            return False
+        if not is_red(self.root.left) and not is_red(self.root.right):
+            self.root.red = True
+        self.root = _delete(self.root, key)
+        if self.root:
+            self.root.red = False
+        return True
+
+    def __iter__(self) -&gt; Iterator[int]:
+        def walk(h):
+            if h:
+                yield from walk(h.left)
+                yield h.key
+                yield from walk(h.right)
+        return walk(self.root)
+
+    def validate(self) -&gt; None:
+        """Assert ordering, left-leaning colors and equal black heights."""
+        def check(h, low, high):
+            if h is None:
+                return 1
+            assert low &lt; h.key &lt; high
+            assert not is_red(h.right)
+            assert not (h.red and is_red(h.left))
+            left = check(h.left, low, h.key)
+            right = check(h.right, h.key, high)
+            assert left == right
+            return left + int(not h.red)
+
+        assert not is_red(self.root)
+        check(self.root, float('-inf'), float('inf'))
+
+
+if __name__ == '__main__':
+    tree = RedBlackTree()
+    for key in [10, 20, 30, 5, 1]:
+        tree.insert(key)
+        tree.validate()
+    print(list(tree))
+    print(10 in tree)
+    tree.delete(20)
+    tree.validate()
+    print(list(tree))
+</code></pre>
+<small id="hint">Run python3 red_black_tree.py to try the built-in example.</small>
+</article>
 <script>
 (()=>{
 const el=document.getElementById('rbtlab'),svg=el.querySelector('svg'),input=el.querySelector('input'),[add,del,find,example,clear,back,play,next,end]=el.querySelectorAll('button'),[stats,count]=el.querySelectorAll('.tabular-nums'),note=el.querySelector('[aria-live]')
@@ -145,8 +348,43 @@ share.onclick=async()=>{
  catch{link.hidden=false;link.value=url;link.select()}
 }
 window.onhashchange=restore
+const by=id=>document.getElementById(id),tabs=[by('labTab'),by('guideTab')]
+function selectGuide(on){
+ if(on)step(i)
+ by('labPanel').hidden=share.hidden=on;by('guide').hidden=!on
+ tabs.forEach((b,n)=>{b.tabIndex=n===+on?0:-1;b.setAttribute('aria-selected',String(n===+on))})
+ let url=new URL(location.href)
+ if(on)url.searchParams.set('view','code');else url.searchParams.delete('view')
+ history.replaceState(null,'',url)
+ if(!on)draw()
+}
+tabs.forEach((b,n)=>{
+ b.onclick=()=>selectGuide(!!n)
+ b.onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();let k=e.key==='Home'?0:e.key==='End'?1:1-n;tabs[k].click();tabs[k].focus()}}
+})
+document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{
+ let [keys,key]=[[[10],20],[[10,20,30,5],1],[[10,20],30]][+b.dataset.demo]
+ let u=new URL(location.href);u.search='?watch=1';u.hash=encodeURIComponent(JSON.stringify([keys,['Insert',key],0]));window.open(u.href,'_blank','noopener')
+})
+const src=by('sourceCode'),lang=by('language'),python=src.textContent,download=by('downloadCode'),copy=by('copyCode')
+function showCode(){
+ const browser=lang.selectedIndex===1
+ const code=browser?document.querySelector('script').textContent.trim():python
+ src.textContent=code
+ if(!browser)src.innerHTML=src.innerHTML.replace(/#[^\n]*|\b(def|class|return|if|elif|else|for|in|while|yield|from|import|and|or|not|is|True|False|None)\b/g,m=>m.startsWith('#')?'<em>'+m+'</em>':'<b>'+m+'</b>')
+ download.textContent=browser?'Download .js':'Download .py'
+ by('hint').textContent=browser?'This is the live script. It depends on the controls and diagram in this page.':'Run python3 red_black_tree.py to try the built-in example.'
+ src.parentElement.scrollTop=0;copy.textContent='Copy code'
+}
+lang.onchange=showCode;showCode()
+copy.onclick=async()=>{try{await navigator.clipboard.writeText(src.textContent);copy.textContent='Copied ✓';setTimeout(()=>copy.textContent='Copy code',1800)}catch{window.getSelection().selectAllChildren(src);copy.textContent='Selected for copying'}}
+download.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([src.textContent],{type:'text/plain'}));a.download=lang.selectedIndex?'playground.js':'red_black_tree.py';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
 clear.onclick=()=>seed([]);example.onclick=()=>seed([10,20,30,5]);restore()
-let width=svg.clientWidth;new ResizeObserver(()=>{if(width!==svg.clientWidth){width=svg.clientWidth;draw()}}).observe(svg);if(!location.hash&&!matchMedia("(prefers-reduced-motion: reduce)").matches)add.click()
+const params=new URLSearchParams(location.search)
+if(params.get('view')==='code')selectGuide(true)
+else if(params.has('watch')&&frames.length>1&&i===0){history.replaceState(null,'',location.pathname+location.hash);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)start()}
+let width=svg.clientWidth;new ResizeObserver(()=>{if(width!==svg.clientWidth){width=svg.clientWidth;draw()}}).observe(svg)
 })()
 </script>
 </main></html>
