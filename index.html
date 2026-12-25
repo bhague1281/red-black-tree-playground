@@ -26,6 +26,7 @@ article figcaption{font-size:14px;color:#465b56;font-weight:600}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,258px),1fr));align-items:center;gap:12px}
 article pre{line-height:1.5}article pre code{white-space:pre}
 article .jump{color:#126759}article #implementation{scroll-margin:18px}
+.py-keyword{color:#ffaaa4}.py-string{color:#bbdf9c}.py-comment{color:#a5c9bd;font-style:italic}.py-type{color:#92d9ff}.py-call{color:#ffdb93}.py-literal{color:#dbbaff}
 </style><main><header><h1>Red-black tree playground</h1><button id=share>Copy replay link ↗</button></header>
 <nav role="tablist" aria-label="Tree playground">
 <button role="tab" id="labTab" aria-controls="labPanel" aria-selected="true">Playground</button>
@@ -472,12 +473,29 @@ document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{
 const src=by('sourceCode'),lang=by('language'),python=src.textContent,download=by('downloadCode'),copy=by('copyCode')
 document.querySelectorAll('.jump').forEach(b=>b.onclick=()=>by('implementation').scrollIntoView())
 const javascriptSource="// Left-leaning red-black tree. Run with Node.js or in a browser console.\n// Each key appears once. A missing child counts as black.\nclass TreeNode {\n  constructor(key) {\n    this.key = key;\n    this.red = true;\n    this.left = null;\n    this.right = null;\n  }\n}\n\nfunction isRed(node) {\n  return node !== null && node.red;\n}\n\n// Promote the right child. Its left subtree holds the middle keys.\nfunction rotateLeft(root) {\n  const pivot = root.right;\n  root.right = pivot.left;\n  pivot.left = root;\n\n  pivot.red = root.red;\n  root.red = true;\n  return pivot;\n}\n\nfunction rotateRight(root) {\n  const pivot = root.left;\n  root.left = pivot.right;\n  pivot.right = root;\n\n  pivot.red = root.red;\n  root.red = true;\n  return pivot;\n}\n\nfunction flipColors(root) {\n  root.red = !root.red;\n  root.left.red = !root.left.red;\n  root.right.red = !root.right.red;\n}\n\nfunction balance(root) {\n  // 1. Lean a lone red link to the left.\n  if (isRed(root.right) && !isRed(root.left)) {\n    root = rotateLeft(root);\n  }\n\n  // 2. Break up two red links in a row.\n  if (isRed(root.left) && isRed(root.left.left)) {\n    root = rotateRight(root);\n  }\n\n  // 3. Push red up when both children are red.\n  if (isRed(root.left) && isRed(root.right)) {\n    flipColors(root);\n  }\n\n  return root;\n}\n\nfunction insertNode(root, key) {\n  if (root === null) return new TreeNode(key);\n\n  if (key < root.key) {\n    root.left = insertNode(root.left, key);\n  } else if (key > root.key) {\n    root.right = insertNode(root.right, key);\n  }\n\n  // Repair the subtree as recursion unwinds.\n  return balance(root);\n}\n\n// Before deletion, move a red link toward the chosen branch.\n// If the sibling can lend a key, rotate it across the parent.\nfunction moveRedLeft(root) {\n  flipColors(root);\n\n  if (isRed(root.right.left)) {\n    root.right = rotateRight(root.right);\n    root = rotateLeft(root);\n    flipColors(root);\n  }\n\n  return root;\n}\n\nfunction moveRedRight(root) {\n  flipColors(root);\n\n  if (isRed(root.left.left)) {\n    root = rotateRight(root);\n    flipColors(root);\n  }\n\n  return root;\n}\n\n// The public delete method first checks that the key exists.\nfunction deleteNode(root, key) {\n  if (key < root.key) {\n    if (!isRed(root.left) && !isRed(root.left.left)) {\n      root = moveRedLeft(root);\n    }\n    root.left = deleteNode(root.left, key);\n  } else {\n    if (isRed(root.left)) {\n      root = rotateRight(root);\n    }\n\n    if (key === root.key && root.right === null) {\n      return null;\n    }\n\n    if (!isRed(root.right) && !isRed(root.right.left)) {\n      root = moveRedRight(root);\n    }\n\n    if (key === root.key) {\n      // Replace this key with the smallest key on the right.\n      let successor = root.right;\n      while (successor.left !== null) {\n        successor = successor.left;\n      }\n      root.key = successor.key;\n      root.right = deleteNode(root.right, successor.key);\n    } else {\n      root.right = deleteNode(root.right, key);\n    }\n  }\n\n  return balance(root);\n}\n\nclass RedBlackTree {\n  constructor() {\n    this.root = null;\n  }\n\n  insert(key) {\n    this.root = insertNode(this.root, key);\n    this.root.red = false;\n  }\n\n  has(key) {\n    let node = this.root;\n\n    while (node !== null) {\n      if (key === node.key) return true;\n      node = key < node.key ? node.left : node.right;\n    }\n\n    return false;\n  }\n\n  delete(key) {\n    if (!this.has(key)) return false;\n\n    if (!isRed(this.root.left) && !isRed(this.root.right)) {\n      this.root.red = true;\n    }\n\n    this.root = deleteNode(this.root, key);\n    if (this.root !== null) this.root.red = false;\n    return true;\n  }\n\n  // In-order traversal visits keys from smallest to largest.\n  *[Symbol.iterator]() {\n    function* visit(node) {\n      if (node === null) return;\n      yield* visit(node.left);\n      yield node.key;\n      yield* visit(node.right);\n    }\n\n    yield* visit(this.root);\n  }\n}\n\nconst tree = new RedBlackTree();\nfor (const key of [10, 20, 30, 5, 1]) {\n  tree.insert(key);\n}\n\nconsole.log([...tree]);  // [1, 5, 10, 20, 30]\nconsole.log(tree.has(10));  // true\ntree.delete(20);\nconsole.log([...tree]);  // [1, 5, 10, 30]\n"
+function highlightPython(element) {
+  const tokens = /(?<comment>#[^\n]*)|(?<string>"""[\s\S]*?"""|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|(?<literal>\b(?:True|False|None|\d+)\b)|(?<keyword>\b(?:def|class|return|if|elif|else|for|in|while|yield|from|import|and|or|not|is|assert|pass|break|continue|as|with|raise|try|except|finally|lambda)\b)|(?<type>@\w+|\b(?:int|bool|float|str|list|Optional|Iterator|Node|RedBlackTree)\b)|(?<call>\b\w+(?=\s*\())/g
+  const source = element.textContent
+  const fragment = document.createDocumentFragment()
+  let cursor = 0
+  for (const match of source.matchAll(tokens)) {
+    fragment.append(source.slice(cursor, match.index))
+    const span = document.createElement('span')
+    span.className = 'py-' + Object.keys(match.groups).find(k => match.groups[k] !== undefined)
+    span.textContent = match[0]
+    fragment.append(span)
+    cursor = match.index + match[0].length
+  }
+  fragment.append(source.slice(cursor))
+  element.replaceChildren(fragment)
+}
+document.querySelectorAll('#guide pre code:not(#sourceCode)').forEach(highlightPython)
 function showCode(){
  const browser=lang.selectedIndex===1
  const code=browser?javascriptSource:python
  src.textContent=code
  if(browser)src.innerHTML=src.innerHTML.replace(/\/\/[^\n]*|\b(class|constructor|return|if|else|function|let|const|for|of|while|new|this|true|false|null|yield)\b/g,m=>m.startsWith('//')?'<em>'+m+'</em>':'<b>'+m+'</b>')
- else src.innerHTML=src.innerHTML.replace(/#[^\n]*|\b(def|class|return|if|elif|else|for|in|while|yield|from|import|and|or|not|is|True|False|None)\b/g,m=>m.startsWith('#')?'<em>'+m+'</em>':'<b>'+m+'</b>')
+ else highlightPython(src)
  download.textContent=browser?'Download .js':'Download .py'
  by('hint').textContent=browser?'Run node red_black_tree.js to try the standalone example.':'Run python3 red_black_tree.py to try the built-in example.'
  src.parentElement.scrollTop=0;copy.textContent='Copy code'
